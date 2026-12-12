@@ -1,22 +1,50 @@
-# computer-universal-access
+# computer-universal-access — Antigravity Edition
 
-An MCP server that lets [Claude Code](https://claude.com/claude-code) use your Mac the way a
-person does. It can take screenshots, move and click the mouse, type, scroll, perform trackpad
-gestures, manage windows and apps, and read accessibility trees. It is meant for plans and
-setups where built-in computer use is not available.
+[![Windows 11 & macOS](https://img.shields.io/badge/OS-Windows%2011%20%7C%20macOS-0078D6?logo=windows&logoColor=white)](https://github.com/WurfilaXDD/computer-universal-access/tree/feat/antigravity)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![MCP Tools: 29](https://img.shields.io/badge/MCP%20Tools-29-6E40C9)](#what-it-can-do)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-The server is called `computer`, and its command is `cua-mcp`. It runs locally over stdio and
-sends nothing anywhere except to the Claude Code session that started it.
+> **Fork of [iddqdExe/computer-universal-access](https://github.com/iddqdExe/computer-universal-access)** (`feat/windows-backend`), adapted for **Google Antigravity** on **Windows 11** (while staying 100% backward-compatible with macOS and Claude Code).
 
-> **Status: 0.1.** Developed and tested on macOS 27 on Apple Silicon with two displays. Older
-> macOS versions are untested. Windows support is in testing on the `feat/windows-backend`
-> branch: see [Windows (in testing)](#windows-in-testing).
+An MCP server (`cua-mcp`) that gives **Google Antigravity** (and Claude Code) full native computer control: multi-monitor screenshots, mouse & keyboard input, window targeting, UI Automation accessibility trees, automatic focus hand-back, and **live system/microphone audio recording** via Windows WASAPI Loopback.
+
+## What This Fork (`feat/antigravity`) Adds
+
+- **Native Google Antigravity Lifecycle Hooks (`hand-back --antigravity`):**
+  - Dual-protocol `cua-mcp hand-back` supporting Antigravity's camelCase protojson events (`PreInvocation`, `PreToolUse`, `Stop`) with strict JSON `stdout` responses (`{}`, `{"decision": "allow"}`, `{"decision": "stop"}`) and Windows `cmd /c` execution — plus `CUA_SESSION_ID` session markers.
+  - Multi-process Electron / Antigravity host window discovery (`sibling_window_pid` fallback in `host_app_pid()`).
+- **System & Microphone Audio Listening (`record_audio`):**
+  - Captures what is playing on your PC via **Windows WASAPI Loopback** (`PyAudioWPatch` — works out of the box with standard outputs and Voicemeeter) or your microphone (`source="mic"`), saving a temporary `.wav` (0.5–60 s) with peak/silence detection, automatic 1-hour cleanup, and instant `Ctrl+Alt+Esc` cancellation.
+- **Ready-to-Use Global Antigravity Plugin ([`antigravity-plugin/`](antigravity-plugin/)):**
+  - Bundled `plugin.json`, `mcp_config.json`, `hooks.json`, always-on routing & safety rules (`rules/AGENTS.md`), and a TDD-verified GUI/audio testing runbook (`skills/testing-with-computer-access/SKILL.md`) for all future projects.
+  - Full guide in Russian: [docs/ANTIGRAVITY.md](docs/ANTIGRAVITY.md).
+
+## Quick Start for Google Antigravity (Windows 11)
+
+```powershell
+# 1. Install uv (if not already installed)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+# 2. Clone this fork (branch feat/antigravity) and build .venv
+git clone -b feat/antigravity https://github.com/WurfilaXDD/computer-universal-access.git C:\Tools\computer-universal-access
+cd C:\Tools\computer-universal-access
+uv sync
+
+# 3. Copy the Antigravity plugin template and point paths to your clone
+Copy-Item -Recurse .\antigravity-plugin "$HOME\.gemini\config\plugins\computer-universal-access"
+```
+
+Then replace `C:\\Tools\\computer-universal-access` in `mcp_config.json` and `hooks.json` inside `~/.gemini/config/plugins/computer-universal-access/` if you cloned to another folder. Antigravity loads the plugin automatically on the next turn (`cua-computer` MCP + `hand-back` hooks + global rules + `testing-with-computer-access` skill).
+
+---
 
 ## What it can do
 
 | Area | Tools |
 |---|---|
 | See | `screenshot` (a display, all displays, one window or a region), `list_displays`, `list_windows`, `cursor_position`, `ui_tree`, `clipboard_get`, `wait` |
+| Hear | `record_audio` (Windows WASAPI loopback system audio or microphone to `.wav`, 0.5–60 s) |
 | Mouse | `click`, `drag`, `mouse_move`, `mouse_down`, `mouse_up`, `mouse_move_relative`, `scroll`, `gesture` (pinch, rotate, swipe and system gestures) |
 | Keyboard | `type_text` (any keyboard layout), `key`, `key_down`, `key_up` |
 | Batches | `run_sequence`: timed steps run locally in one call, up to 60 s |
